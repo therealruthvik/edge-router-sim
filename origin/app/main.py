@@ -1,8 +1,10 @@
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, Request
+from prometheus_fastapi_instrumentator import Instrumentator
 
 app = FastAPI(title="edge-router-sim origin")
+Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
 ARTICLES = {
     "1": "How Anycast Routing Keeps CDN Edges Close to Users",
