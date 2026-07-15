@@ -19,6 +19,15 @@ groups:
           summary: "Edge is returning 5xx responses"
           description: "envoy_http_downstream_rq_xx{envoy_response_code_class=\"5\"} rate > 0 for 15s."
 
+      - alert: EdgeRedirectLoopSuspected
+        expr: sum(rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix="edge_http", envoy_response_code_class="3"}[1m])) > 5
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated redirect rate — possible redirect loop"
+          description: "3xx rate at the edge has exceeded 5 req/s for 15s, consistent with a client stuck in a redirect loop from a bad routing rule."
+
       - alert: EdgeHighLatencyP95
         expr: histogram_quantile(0.95, sum(rate(envoy_http_downstream_rq_time_bucket{envoy_http_conn_manager_prefix="edge_http"}[1m])) by (le)) > 500
         for: 30s

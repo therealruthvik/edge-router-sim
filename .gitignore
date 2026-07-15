@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 venv/
 .terraform/
+chaos/.routes.yaml.pre-chaos
 *.tfstate
 *.tfstate.backup
 .DS_Store
