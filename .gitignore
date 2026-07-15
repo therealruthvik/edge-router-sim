@@ -11,3 +11,4 @@ edge/envoy/certs/
 terraform/terraform.tfvars
 terraform/.terraform.lock.hcl.bak
 .DS_Store
+.pytest_cache/
