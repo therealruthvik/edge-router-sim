@@ -1,0 +1,106 @@
+####################################################################
+# Declarative edge routing policy — analogous to an Akamai Cloudlets
+# Policy Manager version. edge/policy-server watches this file and
+# serves it to Envoy over xDS (REST, polled every 2s per envoy.yaml
+# `refresh_delay`), so changes here go live with zero Envoy restart
+# and zero downtime — mirrors how Cloudlet policies push without a
+# redeploy.
+####################################################################
+name: local_route
+virtual_hosts:
+  - name: edge_vhost
+    domains: ["*"]
+    routes:
+      # --- Rule 1: Forward Rewrite (regex path rewrite) -------------
+      # /legacy/articles/{id} is silently rewritten to /v2/articles/{id}
+      # before hitting origin. Client URL never changes (no redirect).
+      - match:
+          safe_regex:
+            regex: "^/legacy/articles/([0-9]+)$"
+        route:
+          cluster: origin_cluster
+          regex_rewrite:
+            pattern:
+              regex: "^/legacy/articles/([0-9]+)$"
+            substitution: "/v2/articles/\\1"
+
+      # --- Rule 2: Geo Redirect (via X-Geo-Country header) -----------
+      - match:
+          prefix: "/home"
+          headers:
+            - name: x-geo-country
+              string_match:
+                exact: "US"
+        redirect:
+          path_redirect: "/us/home"
+          response_code: FOUND
+
+      - match:
+          prefix: "/home"
+          headers:
+            - name: x-geo-country
+              string_match:
+                safe_regex:
+                  regex: "^(DE|FR|IT|ES|NL|BE)$"
+        redirect:
+          path_redirect: "/eu/home"
+          response_code: FOUND
+
+      # --- Rule 3: Device Redirect (via User-Agent) -------------------
+      - match:
+          prefix: "/home"
+          headers:
+            - name: user-agent
+              string_match:
+                contains: "Mobile"
+        redirect:
+          path_redirect: "/mobile/home"
+          response_code: FOUND
+
+      - match:
+          prefix: "/home"
+          headers:
+            - name: user-agent
+              string_match:
+                safe_regex:
+                  regex: ".*(Macintosh|Windows NT|X11).*"
+        redirect:
+          path_redirect: "/desktop/home"
+          response_code: FOUND
+
+      # --- Rule 4: Query-string rule (campaign / beta cohort) --------
+      - match:
+          prefix: "/home"
+          query_parameters:
+            - name: beta
+              string_match:
+                exact: "true"
+        redirect:
+          path_redirect: "/beta/home"
+          response_code: FOUND
+
+      - match:
+          prefix: "/promo"
+          query_parameters:
+            - name: campaign
+              string_match:
+                exact: "summer2026"
+        redirect:
+          path_redirect: "/promo/summer2026"
+          response_code: FOUND
+
+      - match:
+          prefix: "/promo"
+          query_parameters:
+            - name: campaign
+              string_match:
+                exact: "blackfriday"
+        redirect:
+          path_redirect: "/promo/blackfriday"
+          response_code: FOUND
+
+      # --- Default: passthrough to origin, unchanged ------------------
+      - match:
+          prefix: "/"
+        route:
+          cluster: origin_cluster
