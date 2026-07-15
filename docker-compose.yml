@@ -1,0 +1,23 @@
+services:
+  origin:
+    build: ./origin
+    container_name: edge-router-sim-origin
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  edge:
+    image: envoyproxy/envoy:v1.31-latest
+    container_name: edge-router-sim-edge
+    volumes:
+      - ./edge/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+    ports:
+      - "10000:10000"
+      - "9901:9901"
+    depends_on:
+      origin:
+        condition: service_healthy
