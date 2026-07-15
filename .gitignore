@@ -8,4 +8,6 @@ chaos/.routes.yaml.pre-chaos
 edge/envoy/certs/
 *.tfstate
 *.tfstate.backup
+terraform/terraform.tfvars
+terraform/.terraform.lock.hcl.bak
 .DS_Store

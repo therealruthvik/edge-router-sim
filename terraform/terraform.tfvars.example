@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is gitignored.
+alert_webhook_url      = "https://ntfy.sh/your-unique-topic-name-here"
+grafana_admin_password = "admin"
