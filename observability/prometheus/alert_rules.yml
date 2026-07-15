@@ -36,3 +36,30 @@ groups:
         annotations:
           summary: "Edge p95 latency above 500ms"
           description: "p95 request latency at the edge has exceeded 500ms for 30s."
+
+      - alert: EdgeTrafficSpike
+        expr: sum(rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix="edge_http"}[1m])) > 30
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Edge request rate spiking"
+          description: "Total edge request rate has exceeded 30 req/s for 15s — consistent with a crawler/campaign flood against a single path."
+
+      - alert: EdgeTlsCertExpired
+        expr: edge_tls_cert_expiry_seconds < 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Edge TLS certificate has expired"
+          description: "edge_tls_cert_expiry_seconds is negative — the cert presented on the edge HTTPS listener is expired. Clients doing certificate validation will start failing TLS handshakes."
+
+      - alert: EdgeTlsCertExpiringSoon
+        expr: edge_tls_cert_expiry_seconds >= 0 and edge_tls_cert_expiry_seconds < 1209600
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Edge TLS certificate expires within 14 days"
+          description: "edge_tls_cert_expiry_seconds is under 14 days — rotate the cert before it expires."

@@ -100,7 +100,11 @@ virtual_hosts:
           response_code: FOUND
 
       # --- Default: passthrough to origin, unchanged ------------------
+      # timeout: 3s bounds how long Envoy waits on a hung/unresponsive
+      # origin before returning 504 — see chaos.py origin-timeout and
+      # runbooks/origin-timeout.md.
       - match:
           prefix: "/"
         route:
           cluster: origin_cluster
+          timeout: 3s

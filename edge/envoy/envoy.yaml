@@ -31,6 +31,44 @@ static_resources:
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
 
+    # HTTPS listener for the TLS cert-expiry chaos scenario. The cert
+    # is loaded once at Envoy startup from a static filename — unlike
+    # the routing policy (Phase 3, hot-reloaded via REST xDS), rotating
+    # this cert requires an Envoy restart. See chaos.py tls-expiry and
+    # runbooks/tls-cert-expiry.md.
+    - name: edge_https_listener
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 10443 }
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              common_tls_context:
+                tls_certificates:
+                  - certificate_chain:
+                      filename: /etc/envoy/certs/server.crt
+                    private_key:
+                      filename: /etc/envoy/certs/server.key
+          filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: edge_https
+                rds:
+                  route_config_name: local_route
+                  config_source:
+                    api_config_source:
+                      api_type: REST
+                      transport_api_version: V3
+                      cluster_names: [policy_server_cluster]
+                      refresh_delay: 2s
+                    resource_api_version: V3
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
   clusters:
     - name: origin_cluster
       type: STRICT_DNS
